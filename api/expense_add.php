@@ -11,6 +11,7 @@ try {
     $trip = require_trip_from_body($pdo, $body);
 
     $description = require_string_field($body, 'description', 1, 140);
+    $category = optional_category_field($body);
     $amountCents = require_amount_cents($body, 'amount', MAX_AMOUNT_CENTS);
     $paidByMemberId = require_int_field($body, 'paid_by_member_id');
     $participantIds = require_id_array($body, 'participant_member_ids');
@@ -34,9 +35,9 @@ try {
     $pdo->beginTransaction();
 
     $stmt = $pdo->prepare(
-        'INSERT INTO expenses (trip_id, description, amount_cents, paid_by_member_id) VALUES (?, ?, ?, ?)'
+        'INSERT INTO expenses (trip_id, description, category, amount_cents, paid_by_member_id) VALUES (?, ?, ?, ?, ?)'
     );
-    $stmt->execute([$trip['id'], $description, $amountCents, $paidByMemberId]);
+    $stmt->execute([$trip['id'], $description, $category, $amountCents, $paidByMemberId]);
     $expenseId = (int) $pdo->lastInsertId();
 
     $insertParticipant = $pdo->prepare(
@@ -49,7 +50,7 @@ try {
     $pdo->commit();
 
     $stmt = $pdo->prepare(
-        'SELECT e.id, e.description, e.amount_cents, e.paid_by_member_id,
+        'SELECT e.id, e.description, e.category, e.amount_cents, e.paid_by_member_id,
                 m.name AS paid_by_name, m.is_active AS paid_by_active, e.created_at
          FROM expenses e
          JOIN members m ON m.id = e.paid_by_member_id
@@ -63,6 +64,7 @@ try {
     json_response(true, ['expense' => [
         'id' => (int) $row['id'],
         'description' => $row['description'],
+        'category' => $row['category'],
         'amount_cents' => (int) $row['amount_cents'],
         'paid_by_member_id' => (int) $row['paid_by_member_id'],
         'paid_by_name' => $row['paid_by_name'],

@@ -169,6 +169,14 @@ function require_amount_cents(array $body, string $field, int $maxCents): int {
     return $cents;
 }
 
+function require_bool_field(array $body, string $field): bool {
+    $raw = $body[$field] ?? null;
+    if (!is_bool($raw)) {
+        json_error('invalid_argument', "\"$field\" must be true or false.", 400);
+    }
+    return $raw;
+}
+
 function require_int_field(array $body, string $field): int {
     $raw = $body[$field] ?? null;
     if (!is_numeric($raw) || (int) $raw != $raw) {
@@ -191,6 +199,21 @@ function require_id_array(array $body, string $field): array {
         $ids[(int) $value] = true;
     }
     return array_keys($ids);
+}
+
+// Expense categories. Keep in sync with js/categories.js.
+const EXPENSE_CATEGORIES = ['food', 'stay', 'transport', 'fuel', 'activity', 'shopping', 'other'];
+
+/** Optional "category" field: defaults to 'other' when absent, 400 when not a known category. */
+function optional_category_field(array $body): string {
+    $value = scalar_field($body, 'category');
+    if ($value === '') {
+        return 'other';
+    }
+    if (!in_array($value, EXPENSE_CATEGORIES, true)) {
+        json_error('invalid_argument', '"category" must be one of: ' . implode(', ', EXPENSE_CATEGORIES) . '.', 400);
+    }
+    return $value;
 }
 
 /** Returns [expense_id => [{id, name, is_active}, ...]] for every expense in this trip. */
@@ -218,15 +241,17 @@ function fetch_participants_by_expense(PDO $pdo, array $trip): array {
 
 /** Fetches full trip state: trip row, all members, expenses (newest first) with payer name/status and participants. */
 function fetch_trip_state(PDO $pdo, array $trip): array {
-    $stmt = $pdo->prepare('SELECT id, name, is_active FROM members WHERE trip_id = ? ORDER BY created_at ASC');
+    $stmt = $pdo->prepare('SELECT id, name, is_active, has_paid FROM members WHERE trip_id = ? ORDER BY created_at ASC');
     $stmt->execute([$trip['id']]);
     $members = $stmt->fetchAll();
 
     $stmt = $pdo->prepare(
-        'SELECT e.id, e.description, e.amount_cents, e.paid_by_member_id,
-                m.name AS paid_by_name, m.is_active AS paid_by_active, e.created_at
+        'SELECT e.id, e.description, e.category, e.amount_cents, e.paid_by_member_id,
+                m.name AS paid_by_name, m.is_active AS paid_by_active, e.created_at,
+                r.created_at AS receipt_updated_at
          FROM expenses e
          JOIN members m ON m.id = e.paid_by_member_id
+         LEFT JOIN expense_receipts r ON r.expense_id = e.id
          WHERE e.trip_id = ?
          ORDER BY e.created_at DESC, e.id DESC'
     );
@@ -241,22 +266,45 @@ function fetch_trip_state(PDO $pdo, array $trip): array {
             'join_code' => $trip['join_code'],
             'name' => $trip['name'],
             'currency' => $trip['currency'],
+            'track_payments' => (bool) $trip['track_payments'],
             'created_at' => $trip['created_at'],
         ],
         'members' => array_map(fn($m) => [
             'id' => (int) $m['id'],
             'name' => $m['name'],
             'is_active' => (bool) $m['is_active'],
+            'has_paid' => (bool) $m['has_paid'],
         ], $members),
         'expenses' => array_map(fn($e) => [
             'id' => (int) $e['id'],
             'description' => $e['description'],
+            'category' => $e['category'],
             'amount_cents' => (int) $e['amount_cents'],
             'paid_by_member_id' => (int) $e['paid_by_member_id'],
             'paid_by_name' => $e['paid_by_name'],
             'paid_by_active' => (bool) $e['paid_by_active'],
             'created_at' => $e['created_at'],
             'participants' => $participantsByExpense[$e['id']] ?? [],
+            'has_receipt' => $e['receipt_updated_at'] !== null,
+            // Changes whenever the receipt is replaced, so the client can use
+            // it to bust the browser's image cache.
+            'receipt_version' => $e['receipt_updated_at'] !== null ? strtotime($e['receipt_updated_at']) : null,
         ], $expenses),
     ];
 }
+
+// Receipt photos. The client shrinks and re-encodes to JPEG before upload,
+// so real uploads are a few hundred KB. The cap stays under PHP's default
+// upload_max_filesize (2M) so no php.ini change is needed.
+const RECEIPT_MAX_BYTES = 1900000;
+const RECEIPT_ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** 404 unless the expense exists and belongs to this trip. */
+function require_expense_in_trip(PDO $pdo, array $trip, int $expenseId): void {
+    $stmt = $pdo->prepare('SELECT id FROM expenses WHERE id = ? AND trip_id = ?');
+    $stmt->execute([$expenseId, $trip['id']]);
+    if (!$stmt->fetch()) {
+        json_error('not_found', 'Expense not found.', 404);
+    }
+}
+

@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 // Best-effort "Install App" support. No platform lets a page silently install
 // itself on a visit/scan — Chrome/Android only allows a one-tap install
 // after a real button press inside the page, and iOS Safari has no install
@@ -90,7 +92,7 @@ export function initInstallBanner() {
   }
 
   window.addEventListener('beforeinstallprompt', () => {
-    if (!isDismissed()) show('Install Sama Rata for quick, one-tap access next time.', true);
+    if (!isDismissed()) show(t('install.banner'), true);
   });
 
   window.addEventListener('appinstalled', hide);
@@ -106,6 +108,6 @@ export function initInstallBanner() {
   });
 
   if (isIOSSafari()) {
-    show('Add Sama Rata to your Home Screen: tap Share, then "Add to Home Screen".', false);
+    show(t('install.bannerIos'), false);
   }
 }

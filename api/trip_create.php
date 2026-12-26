@@ -13,7 +13,7 @@ try {
     $slug = generate_slug($pdo);
     $joinCode = generate_join_code($pdo);
 
-    $stmt = $pdo->prepare('INSERT INTO trips (slug, join_code, name, currency) VALUES (?, ?, ?, ?)');
+    $stmt = $pdo->prepare('INSERT INTO trips (slug, join_code, name, currency, track_payments) VALUES (?, ?, ?, ?, 1)');
     $stmt->execute([$slug, $joinCode, $name, $currency]);
     $tripId = (int) $pdo->lastInsertId();
 

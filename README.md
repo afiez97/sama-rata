@@ -10,6 +10,12 @@ No accounts, no login. A trip lives at a link like `https://your-domain.com/?tri
 - **Members**: the friends on the trip, added/removed as chips. Removing a member is a soft delete — if they've already logged an expense, they stay visible in Settle Up (marked as removed) so the math stays correct; if they never logged anything, they just disappear.
 - **Expenses**: description, amount, who paid, and a checkbox for each member to tick who it should be split between. All active members are ticked by default (so shared costs like accommodation need no extra taps), and the payer is auto-ticked when picked — untick anyone not involved in that particular expense.
 - **Settle Up**: each person's balance is what they've paid across all expenses minus their share of the expenses they were ticked on — so a member can owe money on one expense and be owed on another, and it all nets out. The app then computes the *minimum* number of "X pays Y" transfers needed to zero everyone out (greedy debtor/creditor matching), not an everyone-pays-everyone matrix.
+- **Track who has paid** (on by default for new trips, per trip; older trips keep it off until someone switches it on in Settings): an "I've paid" button on the Summary and a tick next to each suggested transfer let the group check off settling up in real life. Paid status is stored per member (the person paying), so all of that person's transfers show as done together. It's independent of the balance math itself (ticking it doesn't change anyone's numbers), doesn't auto-reset when new expenses change a balance, and clears naturally on **Reset Trip** since that removes all members.
+- **Receipt photo** (optional, per expense): attach a photo of the receipt listing what was bought, from the Add or Edit Expense form. The phone shrinks it to a JPEG under about 1.9 MB before upload, which also strips location metadata. Anyone with the trip link can tap **Receipt** on the expense to view it. Photos are stored in the database, so the normal database backup includes them, and they are deleted with their expense or on **Reset Trip**.
+- **Who are you?** The first time someone opens a trip, the app asks them to pick their own name (or add it). That choice is kept in this browser only, per trip, and lets the Summary say plainly "You owe RM 82.00 to Siti" or "You get back RM 128.00", with a **Why?** page that shows the math: money paid out, minus your share of each expense. Skipping is fine; it can be set any time in Settings.
+- **Categories**: each expense has a category (food, stay, transport, fuel & tolls, activity, shopping, other) shown as an icon in the expense list.
+- **English and Bahasa Melayu**: switch with the EN / BM toggle on the start screen or in Settings. The first visit follows the browser language. The choice is kept per browser.
+- **Mobile first, works on desktop too**: bottom navigation (Summary, Expenses, add, Members, Settings) and bottom sheets for adding expenses, picking your name and inviting people. On wide screens the same layout is shown in a centred column.
 - Data isn't live-synced — use the **Refresh** button, or just switch back to the tab (it auto-refreshes on focus).
 - **Reset Trip** clears all expenses and members but keeps the same link alive, so you can reuse it.
 - **Your Trips**: every trip this browser creates, joins, or opens gets remembered in `localStorage`, and shows up as a list on the start screen so you don't have to hang on to the link or code yourself. It's purely local — nothing here is sent to the server or visible to anyone else — so it won't show up on a different browser/device, and clearing site data clears it too.
@@ -44,6 +50,34 @@ mysql -u alhudaDev -p sama-rata < sql/migrations/002_add_join_code.sql
 ```
 
 This adds the `join_code` column (backfilled with a random 4-digit code per existing trip) and the `join_code_attempts` table used to rate-limit code lookups.
+
+**Upgrading a deployment from before the "track who has paid" feature?** Back up the database first, then apply this migration:
+
+```bash
+./scripts/backup_db.sh   # writes backups/<db>_<timestamp>.sql.gz using api/config.php
+```
+
+```bash
+mysql -u alhudaDev -p sama-rata < sql/migrations/003_add_payment_tracking.sql
+```
+
+This adds the `track_payments` column on trips and `has_paid` on members, both defaulted off/unpaid — nothing changes for existing trips until someone turns the setting on.
+
+**Upgrading a deployment from before the receipt photo feature?** Apply this migration too, after the backup:
+
+```bash
+mysql -u alhudaDev -p sama-rata < sql/migrations/004_add_expense_receipts.sql
+```
+
+This only creates a new `expense_receipts` table. Existing trips, members and expenses are not touched.
+
+**Upgrading a deployment from before expense categories?** Apply this migration too, after the backup:
+
+```bash
+mysql -u alhudaDev -p sama-rata < sql/migrations/005_add_expense_category.sql
+```
+
+This adds a `category` column on expenses. Existing expenses get `other`, so their icon is the generic one. No amounts or balances change. Deploy the new code only after this migration has run, since the app now reads and writes that column.
 
 ## 2. Configure the app
 

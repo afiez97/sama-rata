@@ -2,273 +2,420 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sama Rata</title>
-<meta name="description" content="Split vacation expenses fairly with your group — no accounts, just a link.">
+<meta name="description" content="Split trip costs fairly with your group. No accounts, just a link.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1B2A4A">
+<meta name="theme-color" content="#F4F6F9">
+<script>
+  // Apply the saved light/dark choice before first paint (no flash). js/theme.js takes over after load.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('sama_rata_theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Sama Rata">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Atkinson+Hyperlegible+Next:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app" class="app-shell">
-
   <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden>
     <span id="status-banner-message" class="status-banner-message"></span>
-    <button type="button" id="status-banner-dismiss" class="status-banner-dismiss" aria-label="Dismiss message">&times;</button>
+    <button type="button" id="status-banner-dismiss" class="icon-btn icon-btn-sm" data-i18n-aria="common.dismiss" aria-label="Dismiss">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
 
   <div id="install-banner" class="install-banner" role="status" aria-live="polite" hidden>
     <span id="install-banner-message" class="install-banner-message"></span>
     <div class="install-banner-actions">
-      <button type="button" id="btn-install-app" class="btn btn-brass" hidden>Install</button>
-      <button type="button" id="install-banner-dismiss" class="install-banner-dismiss" aria-label="Dismiss">&times;</button>
+      <button type="button" id="btn-install-app" class="btn btn-primary btn-sm" data-i18n="install.install" hidden>Install</button>
+      <button type="button" id="install-banner-dismiss" class="icon-btn icon-btn-sm" data-i18n-aria="common.dismiss" aria-label="Dismiss">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
   </div>
 
+  <!-- ===== Start screen ===== -->
   <section id="screen-start" class="screen screen-start is-hidden" aria-labelledby="screen-start-heading">
-    <div class="stamp-badge stamp-badge-lg" aria-hidden="true">
-      <span class="stamp-badge-text">Sama&nbsp;Rata</span>
+    <div class="start-top">
+      <span class="level level-sm" aria-hidden="true"><span class="level-vial"><span class="level-ring"></span><span class="level-ring"></span><span class="level-bubble"></span></span></span>
+      <span class="brand-name">Sama Rata</span>
+      <div class="lang-toggle" role="group" data-i18n-aria="common.language" aria-label="Language">
+        <button type="button" data-lang-option="en" aria-pressed="false">EN</button>
+        <button type="button" data-lang-option="ms" aria-pressed="false">BM</button>
+      </div>
+      <button type="button" id="btn-theme-quick" class="icon-btn icon-btn-outline theme-quick" data-i18n-aria="theme.darkMode" aria-label="Dark mode" aria-pressed="false">
+        <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
     </div>
-    <h1 id="screen-start-heading" class="screen-heading">Start a Trip</h1>
-    <p class="screen-tagline">Split vacation costs fairly with your group. No sign-up — just a link you share.</p>
 
-    <button type="button" id="btn-install-start" class="btn btn-secondary btn-block" hidden>Install App</button>
-    <p id="install-start-hint" class="empty-note" hidden></p>
+    <div class="start-hero">
+      <h1 id="screen-start-heading" class="display-heading" data-i18n="start.title">Start a trip</h1>
+      <p class="lede" data-i18n="app.tagline"></p>
+    </div>
 
-    <form id="form-start-trip" class="ticket-card stack-form" novalidate>
+    <form id="form-start-trip" class="card stack" novalidate>
       <div class="field">
-        <label for="input-start-trip-name">Trip name</label>
-        <input type="text" id="input-start-trip-name" name="name" maxlength="100" placeholder="e.g. Bali 2026" autocomplete="off">
+        <label for="input-start-trip-name" data-i18n="start.name">Trip name</label>
+        <input type="text" id="input-start-trip-name" name="name" maxlength="100" data-i18n-placeholder="start.namePh" autocomplete="off">
       </div>
       <div class="field">
-        <label for="input-start-trip-currency">Currency</label>
+        <label for="input-start-trip-currency" data-i18n="start.currency">Currency</label>
         <input type="text" id="input-start-trip-currency" name="currency" maxlength="8" value="RM" required autocomplete="off">
       </div>
-      <button type="submit" class="btn btn-primary btn-block">Start Trip</button>
+      <button type="submit" class="btn btn-primary btn-block btn-lg" data-i18n="start.create">Create trip</button>
     </form>
 
-    <div class="screen-divider"><span>or</span></div>
+    <div class="divider"><span data-i18n="start.or">or</span></div>
 
-    <form id="form-join-trip" class="ticket-card stack-form" novalidate>
+    <form id="form-join-trip" class="join-form" novalidate>
       <div class="field">
-        <label for="input-join-code">Have a trip code?</label>
+        <label for="input-join-code" data-i18n="start.joinLabel">Have a trip code?</label>
         <input type="text" id="input-join-code" name="code" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="4" placeholder="0000" class="code-input">
       </div>
       <p id="join-code-error" class="field-error" hidden></p>
-      <button type="submit" class="btn btn-secondary btn-block">Join Trip</button>
+      <button type="submit" class="btn btn-secondary btn-block btn-lg" data-i18n="start.join">Join trip</button>
     </form>
 
-    <div id="trips-history-block" class="ticket-card" hidden>
-      <h2 class="panel-heading">Your Trips</h2>
-      <ul id="trips-history-list" class="trips-history-list"></ul>
+    <div id="trips-history-block" class="stack-sm" hidden>
+      <h2 class="section-title" data-i18n="start.yourTrips">Your trips</h2>
+      <ul id="trips-history-list" class="list-card"></ul>
     </div>
+
+    <button type="button" id="btn-install-start" class="btn btn-ghost btn-block" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+      <span data-i18n="install.button">Install app</span>
+    </button>
+    <p id="install-start-hint" class="hint center" hidden></p>
   </section>
 
-  <section id="screen-not-found" class="screen screen-not-found is-hidden" aria-labelledby="screen-not-found-heading">
-    <div class="stamp-badge stamp-badge-lg stamp-badge-red" aria-hidden="true">
-      <span class="stamp-badge-text">Not&nbsp;Found</span>
-    </div>
-    <h1 id="screen-not-found-heading" class="screen-heading">Trip Not Found</h1>
-    <p class="screen-tagline">This link doesn't match a trip we know about. It may have been reset, or the link may be incomplete.</p>
-    <button type="button" id="btn-back-to-start" class="btn btn-primary btn-block">Start a New Trip</button>
+  <!-- ===== Not found ===== -->
+  <section id="screen-not-found" class="screen screen-center is-hidden" aria-labelledby="screen-not-found-heading">
+    <span class="level level-lg" aria-hidden="true" style="--tilt:-0.85"><span class="level-vial"><span class="level-ring"></span><span class="level-ring"></span><span class="level-bubble"></span></span></span>
+    <h1 id="screen-not-found-heading" class="display-heading" data-i18n="notFound.title">Trip not found</h1>
+    <p class="lede" data-i18n="notFound.body"></p>
+    <button type="button" id="btn-back-to-start" class="btn btn-primary btn-block btn-lg" data-i18n="notFound.cta">Start a new trip</button>
   </section>
 
+  <!-- ===== Trip ===== -->
   <section id="screen-trip" class="screen screen-trip is-hidden" aria-labelledby="trip-name-display">
-    <header class="trip-header">
-      <div class="stamp-badge" id="trip-badge" aria-hidden="true">
-        <span id="trip-name-display" class="stamp-badge-text"></span>
+    <header id="trip-header" class="trip-header">
+      <div class="trip-header-text">
+        <p id="trip-code-line" class="trip-code-line"></p>
+        <h1 id="trip-name-display" class="trip-name"></h1>
       </div>
-      <div class="trip-header-meta">
-        <p class="trip-currency-line">Currency: <span id="trip-currency-display" class="trip-currency"></span></p>
-        <div class="trip-header-actions">
-          <button type="button" id="btn-go-home" class="icon-button" aria-label="Back to start screen">
-            <span aria-hidden="true">&#8962;</span>
-          </button>
-          <button type="button" id="btn-edit-trip" class="icon-button" aria-expanded="false" aria-controls="form-edit-trip" aria-label="Edit trip name and currency">
-            <span aria-hidden="true">&#9998;</span>
-          </button>
-          <button type="button" id="btn-refresh" class="icon-button" aria-label="Refresh trip data">
-            <span aria-hidden="true">&#8635;</span>
-          </button>
-        </div>
+      <div class="trip-header-actions">
+        <button type="button" id="btn-invite" class="icon-btn icon-btn-outline" data-i18n-aria="trip.invite" aria-label="Invite friends">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/></svg>
+        </button>
+        <button type="button" id="btn-refresh" class="icon-btn icon-btn-outline" data-i18n-aria="common.refresh" aria-label="Refresh">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+        </button>
       </div>
     </header>
+    <div id="trip-meta" class="trip-meta"></div>
 
-    <form id="form-edit-trip" class="edit-trip-form stack-form" hidden novalidate>
-      <div class="field">
-        <label for="input-edit-trip-name">Trip name</label>
-        <input type="text" id="input-edit-trip-name" name="name" maxlength="100" required autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="input-edit-trip-currency">Currency</label>
-        <input type="text" id="input-edit-trip-currency" name="currency" maxlength="8" required autocomplete="off">
-      </div>
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Save</button>
-        <button type="button" id="btn-cancel-edit-trip" class="btn btn-secondary">Cancel</button>
-      </div>
-    </form>
+    <section id="view-summary" class="view" aria-labelledby="trip-name-display"></section>
+    <section id="view-expenses" class="view" hidden></section>
 
-    <div class="panel-block">
-      <h2 class="panel-heading">Invite Others</h2>
-      <p class="screen-tagline share-tagline">Send the link, let them scan the QR code, or have them type the code in on the start screen.</p>
+    <section id="view-members" class="view" hidden>
+      <h2 class="view-title" data-i18n="members.title">Members</h2>
+      <ul id="member-list" class="list-card"></ul>
+      <p id="member-list-empty" class="empty-note" data-i18n="members.empty" hidden></p>
+      <form id="form-add-member" class="inline-form">
+        <label for="input-member-name" class="sr-only" data-i18n="members.addLabel">New member name</label>
+        <input type="text" id="input-member-name" name="name" maxlength="60" data-i18n-placeholder="members.addPh" autocomplete="off" required>
+        <button type="submit" class="btn btn-primary" data-i18n="members.add">Add</button>
+      </form>
+      <p id="member-form-error" class="field-error" hidden></p>
+      <div id="removed-members-block" class="stack-sm" hidden>
+        <h3 class="section-title" data-i18n="members.removedTitle">Removed</h3>
+        <ul id="removed-member-list" class="list-card"></ul>
+        <p class="hint" data-i18n="members.removedNote"></p>
+      </div>
+    </section>
 
-      <div class="share-row">
-        <div id="trip-qr-code" class="qr-code" aria-hidden="true"></div>
-        <div class="share-code-block">
-          <span class="share-code-label">Trip code</span>
-          <span id="trip-code-display" class="share-code-display"></span>
-          <button type="button" id="btn-copy-code" class="btn btn-secondary btn-copy">Copy Code</button>
+    <section id="view-settings" class="view" hidden>
+      <h2 class="view-title" data-i18n="settings.title">Settings</h2>
+
+      <div class="list-card settings-group">
+        <div class="settings-row">
+          <span class="settings-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></span>
+          <span class="settings-row-label" data-i18n="common.language">Language</span>
+          <div class="lang-toggle" role="group" data-i18n-aria="common.language" aria-label="Language">
+            <button type="button" data-lang-option="en" aria-pressed="false">EN</button>
+            <button type="button" data-lang-option="ms" aria-pressed="false">BM</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></span>
+          <span class="settings-row-label" data-i18n="settings.theme">Appearance</span>
+          <div class="seg-toggle" role="group" data-i18n-aria="settings.theme" aria-label="Appearance">
+            <button type="button" data-theme-option="system" aria-pressed="false" data-i18n="theme.system">Auto</button>
+            <button type="button" data-theme-option="light" aria-pressed="false" data-i18n="theme.light">Light</button>
+            <button type="button" data-theme-option="dark" aria-pressed="false" data-i18n="theme.dark">Dark</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></span>
+          <span class="settings-row-label"><span data-i18n="settings.me">You are</span> <strong id="settings-identity-name"></strong></span>
+          <button type="button" id="btn-change-identity" class="btn btn-secondary btn-sm" data-i18n="settings.change">Change</button>
         </div>
       </div>
 
-      <div class="field">
-        <label for="input-share-link">Share link</label>
-        <div class="inline-form">
-          <input type="text" id="input-share-link" readonly autocomplete="off">
-          <button type="button" id="btn-copy-link" class="btn btn-brass">Copy</button>
+      <h3 class="section-title" data-i18n="settings.trip">Trip details</h3>
+      <form id="form-edit-trip" class="card stack" novalidate>
+        <div class="field">
+          <label for="input-edit-trip-name" data-i18n="start.name">Trip name</label>
+          <input type="text" id="input-edit-trip-name" name="name" maxlength="100" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="input-edit-trip-currency" data-i18n="start.currency">Currency</label>
+          <input type="text" id="input-edit-trip-currency" name="currency" maxlength="8" required autocomplete="off">
+        </div>
+        <label class="switch-row">
+          <span class="switch-text">
+            <span class="switch-label" data-i18n="settings.trackPayments">Track who has paid</span>
+            <span class="hint" data-i18n="settings.trackHint"></span>
+          </span>
+          <input type="checkbox" id="input-edit-trip-track-payments" class="switch">
+        </label>
+        <div class="row-end">
+          <span id="edit-trip-saved" class="saved-note" role="status" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            <span data-i18n="settings.saved">Saved</span>
+          </span>
+          <button type="submit" class="btn btn-primary" data-i18n="common.save">Save</button>
+        </div>
+      </form>
+
+      <h3 class="section-title" data-i18n="settings.share">Invite &amp; share</h3>
+      <div class="list-card settings-group">
+        <button type="button" id="btn-settings-invite" class="settings-row settings-row-btn">
+          <span class="settings-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/></svg></span>
+          <span class="settings-row-label" data-i18n="settings.invite">Invite people</span>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button type="button" id="btn-install-settings" class="settings-row settings-row-btn" hidden>
+          <span class="settings-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></span>
+          <span class="settings-row-label" data-i18n="install.button">Install app</span>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button type="button" id="btn-go-home" class="settings-row settings-row-btn">
+          <span class="settings-row-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>
+          <span class="settings-row-label" data-i18n="settings.myTrips">Back to my trips</span>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <p id="install-settings-hint" class="hint" hidden></p>
+
+      <h3 class="section-title section-title-danger" data-i18n="settings.danger">Danger zone</h3>
+      <div class="card stack danger-card">
+        <button type="button" id="btn-reset-trip" class="btn btn-danger-outline btn-block" data-i18n="settings.reset">Reset trip</button>
+        <div id="reset-confirm-panel" class="stack" hidden>
+          <p class="danger-text" data-i18n="settings.resetBody"></p>
+          <div class="row-gap">
+            <button type="button" id="btn-reset-confirm" class="btn btn-danger" data-i18n="settings.resetYes">Yes, reset everything</button>
+            <button type="button" id="btn-reset-cancel" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <nav class="tab-bar" role="tablist" aria-label="Trip sections">
-      <button type="button" id="tab-expenses" class="tab-button is-active" role="tab" aria-selected="true" aria-controls="panel-expenses" data-tab="expenses">Expenses</button>
-      <button type="button" id="tab-settle" class="tab-button" role="tab" aria-selected="false" tabindex="-1" aria-controls="panel-settle" data-tab="settle">Settle Up</button>
+    <section id="view-breakdown" class="view" hidden></section>
+
+    <nav id="bottom-nav" class="bottom-nav" data-i18n-aria="nav.label" aria-label="Main navigation">
+      <button type="button" class="nav-item" data-view="summary">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span data-i18n="nav.summary">Summary</span>
+      </button>
+      <button type="button" class="nav-item" data-view="expenses">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+        <span data-i18n="nav.expenses">Expenses</span>
+      </button>
+      <button type="button" id="btn-fab-add" class="nav-fab" data-i18n-aria="nav.add" aria-label="Add expense">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button type="button" class="nav-item" data-view="members">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2"/></svg>
+        <span data-i18n="nav.members">Members</span>
+      </button>
+      <button type="button" class="nav-item" data-view="settings">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span data-i18n="nav.settings">Settings</span>
+      </button>
     </nav>
-
-    <section id="panel-expenses" class="tab-panel" role="tabpanel" aria-labelledby="tab-expenses" data-panel="expenses">
-
-      <div class="panel-block">
-        <h2 class="panel-heading">Members</h2>
-        <ul id="member-chip-list" class="chip-list"></ul>
-        <p id="member-chip-list-empty" class="empty-note" hidden>No members yet — add the first one below.</p>
-        <form id="form-add-member" class="inline-form">
-          <label for="input-member-name" class="sr-only">Member name</label>
-          <input type="text" id="input-member-name" name="name" maxlength="60" placeholder="Add a member" autocomplete="off" required>
-          <button type="submit" class="btn btn-brass">Add</button>
-        </form>
-      </div>
-
-      <div id="add-expense-panel" class="panel-block">
-        <button type="button" id="btn-show-add-expense" class="btn btn-primary btn-block">+ Add Expense</button>
-        <form id="form-add-expense" class="stack-form" hidden>
-          <h2 class="panel-heading">Add an Expense</h2>
-          <div class="field">
-            <label for="input-expense-description">Description</label>
-            <input type="text" id="input-expense-description" name="description" maxlength="140" placeholder="e.g. Dinner at the night market" autocomplete="off" required>
-          </div>
-          <div class="field">
-            <label for="input-expense-amount">Amount</label>
-            <input type="number" id="input-expense-amount" name="amount" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
-          </div>
-          <div class="field">
-            <label for="select-expense-payer">Paid by</label>
-            <select id="select-expense-payer" name="paid_by_member_id" required></select>
-          </div>
-          <fieldset class="field">
-            <legend class="field-label">Split between</legend>
-            <div id="expense-participant-checkboxes" class="checkbox-list"></div>
-            <p id="expense-participant-error" class="field-error" hidden>Tick at least one person to split this with.</p>
-          </fieldset>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Add Expense</button>
-            <button type="button" id="btn-cancel-add-expense" class="btn btn-secondary">Cancel</button>
-          </div>
-        </form>
-      </div>
-
-      <div id="edit-expense-panel" class="panel-block" hidden>
-        <h2 class="panel-heading">Edit Expense</h2>
-        <form id="form-edit-expense" class="stack-form">
-          <div class="field">
-            <label for="input-edit-expense-description">Description</label>
-            <input type="text" id="input-edit-expense-description" name="description" maxlength="140" autocomplete="off" required>
-          </div>
-          <div class="field">
-            <label for="input-edit-expense-amount">Amount</label>
-            <input type="number" id="input-edit-expense-amount" name="amount" inputmode="decimal" step="0.01" min="0.01" required>
-          </div>
-          <div class="field">
-            <label for="select-edit-expense-payer">Paid by</label>
-            <select id="select-edit-expense-payer" name="paid_by_member_id" required></select>
-          </div>
-          <fieldset class="field">
-            <legend class="field-label">Split between</legend>
-            <div id="edit-expense-participant-checkboxes" class="checkbox-list"></div>
-            <p id="edit-expense-participant-error" class="field-error" hidden>Tick at least one person to split this with.</p>
-          </fieldset>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save Changes</button>
-            <button type="button" id="btn-cancel-edit-expense" class="btn btn-secondary">Cancel</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="panel-block">
-        <h2 class="panel-heading">Expenses</h2>
-        <ul id="expense-list" class="expense-list"></ul>
-        <p id="expense-list-empty" class="empty-note" hidden>No expenses logged yet.</p>
-      </div>
-
-    </section>
-
-    <section id="panel-settle" class="tab-panel" role="tabpanel" aria-labelledby="tab-settle" data-panel="settle" hidden>
-
-      <div class="panel-block">
-        <h2 class="panel-heading">Fair Share</h2>
-        <p id="settle-summary" class="settle-summary"></p>
-      </div>
-
-      <div class="panel-block">
-        <h2>
-          <button type="button" id="btn-toggle-balances" class="panel-heading disclosure-toggle" aria-expanded="false" aria-controls="balances-content">
-            <span>Balances</span>
-            <span class="disclosure-caret" aria-hidden="true">&#9662;</span>
-          </button>
-        </h2>
-        <div id="balances-content" class="disclosure-content" hidden>
-          <ul id="balance-list" class="balance-list"></ul>
-        </div>
-      </div>
-
-      <div class="panel-block">
-        <h2>
-          <button type="button" id="btn-toggle-transfers" class="panel-heading disclosure-toggle" aria-expanded="false" aria-controls="transfers-content">
-            <span>Suggested Transfers</span>
-            <span class="disclosure-caret" aria-hidden="true">&#9662;</span>
-          </button>
-        </h2>
-        <div id="transfers-content" class="disclosure-content" hidden>
-          <ul id="transfer-list" class="transfer-list"></ul>
-          <p id="transfer-list-empty" class="empty-note" hidden>Everyone is settled up — no transfers needed.</p>
-        </div>
-      </div>
-
-    </section>
-
-    <div class="panel-block reset-block">
-      <h2 class="panel-heading">Danger Zone</h2>
-      <button type="button" id="btn-reset-trip" class="btn btn-danger">Reset Trip</button>
-      <div id="reset-confirm-panel" class="confirm-panel" hidden>
-        <p>This permanently deletes every member and expense on this trip. The link keeps working, but all data is gone. This cannot be undone.</p>
-        <div class="form-actions">
-          <button type="button" id="btn-reset-confirm" class="btn btn-danger">Yes, Reset Everything</button>
-          <button type="button" id="btn-reset-cancel" class="btn btn-secondary">Cancel</button>
-        </div>
-      </div>
-    </div>
-
   </section>
 
+  <!-- ===== Add / edit expense sheet ===== -->
+  <dialog id="sheet-expense" class="sheet" aria-labelledby="sheet-expense-title">
+    <form id="form-expense" class="sheet-body" novalidate>
+      <span class="sheet-handle" aria-hidden="true"></span>
+      <div class="sheet-header">
+        <h2 id="sheet-expense-title" class="sheet-title"></h2>
+        <button type="button" class="icon-btn icon-btn-soft" data-close-sheet data-i18n-aria="common.close" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="amount-field">
+        <label for="input-amount" data-i18n="sheet.amount">How much?</label>
+        <div class="amount-input-row">
+          <span id="sheet-currency" class="amount-currency"></span>
+          <input type="text" id="input-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" class="amount-input">
+        </div>
+        <p id="amount-error" class="field-error center" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="input-desc" data-i18n="sheet.desc">What for?</label>
+        <input type="text" id="input-desc" maxlength="140" autocomplete="off" data-i18n-placeholder="sheet.descPh">
+        <p id="desc-error" class="field-error" hidden></p>
+      </div>
+
+      <fieldset class="field">
+        <legend class="field-legend" data-i18n="sheet.category">Category</legend>
+        <div id="category-options" class="category-options"></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="field-legend"><span data-i18n="sheet.payer">Whose money?</span> <span class="legend-hint" data-i18n="sheet.payerHint"></span></legend>
+        <div id="payer-options" class="person-options"></div>
+        <p id="payer-error" class="field-error" hidden></p>
+      </fieldset>
+
+      <fieldset class="field">
+        <div class="legend-row">
+          <legend class="field-legend" data-i18n="sheet.split">Split with whom?</legend>
+          <button type="button" id="btn-split-all" class="btn btn-ghost btn-sm" data-i18n="sheet.selectAll">Everyone</button>
+        </div>
+        <div id="split-options" class="person-options"></div>
+        <p id="split-error" class="field-error" hidden></p>
+        <p id="split-preview" class="split-preview" aria-live="polite" hidden></p>
+      </fieldset>
+
+      <div class="field">
+        <div id="receipt-current" class="receipt-current" hidden>
+          <img id="receipt-thumb" class="receipt-thumb" alt="">
+          <span class="receipt-current-label" data-i18n="sheet.receiptCurrent">Current receipt</span>
+          <button type="button" id="btn-receipt-remove" class="btn btn-ghost btn-sm" data-i18n="sheet.receiptRemove">Remove receipt</button>
+        </div>
+        <p id="receipt-removed-note" class="hint" data-i18n="sheet.receiptRemoved" hidden></p>
+        <label class="receipt-picker" for="input-receipt">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <span id="receipt-picker-text"></span>
+          <span class="legend-hint" data-i18n="sheet.optional"></span>
+        </label>
+        <input type="file" id="input-receipt" class="sr-only" accept="image/*">
+      </div>
+
+      <button type="submit" id="btn-save-expense" class="btn btn-primary btn-block btn-lg"></button>
+
+      <div id="delete-expense-block" class="stack-sm" hidden>
+        <button type="button" id="btn-delete-expense" class="btn btn-danger-ghost btn-block">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+          <span data-i18n="sheet.delete">Delete expense</span>
+        </button>
+        <div id="delete-confirm" class="confirm-box" hidden>
+          <p data-i18n="sheet.confirmDelete"></p>
+          <div class="row-gap">
+            <button type="button" id="btn-delete-confirm" class="btn btn-danger" data-i18n="sheet.confirmDeleteYes">Yes, delete</button>
+            <button type="button" id="btn-delete-cancel" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Who are you sheet ===== -->
+  <dialog id="sheet-identity" class="sheet" aria-labelledby="sheet-identity-title">
+    <form id="form-identity" class="sheet-body" novalidate>
+      <span class="sheet-handle" aria-hidden="true"></span>
+      <div class="stack-sm">
+        <span id="identity-trip-chip" class="chip-soft"></span>
+        <h2 id="sheet-identity-title" class="display-heading display-heading-sm" data-i18n="identity.title">Who are you on this trip?</h2>
+        <p class="lede" data-i18n="identity.body"></p>
+      </div>
+      <fieldset class="identity-options-wrap">
+        <legend class="sr-only" data-i18n="identity.legend">Pick your name</legend>
+        <div id="identity-options" class="identity-options"></div>
+      </fieldset>
+      <button type="button" id="btn-identity-add-toggle" class="identity-add-toggle">
+        <span class="avatar avatar-lg avatar-dashed" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </span>
+        <span data-i18n="identity.notListed">My name isn't here, add it</span>
+      </button>
+      <div id="identity-add-row" class="inline-form" hidden>
+        <label for="input-identity-name" class="sr-only" data-i18n="identity.namePh">Your name</label>
+        <input type="text" id="input-identity-name" maxlength="60" autocomplete="off" data-i18n-placeholder="identity.namePh">
+        <button type="button" id="btn-identity-add" class="btn btn-primary" data-i18n="identity.add">Add</button>
+      </div>
+      <p id="identity-error" class="field-error" hidden></p>
+      <div class="stack-sm">
+        <button type="submit" id="btn-identity-continue" class="btn btn-primary btn-block btn-lg"></button>
+        <button type="button" id="btn-identity-skip" class="btn btn-ghost btn-block" data-i18n="identity.skip">Not now</button>
+        <p class="hint center" data-i18n="identity.note"></p>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Invite sheet ===== -->
+  <dialog id="sheet-invite" class="sheet" aria-labelledby="sheet-invite-title">
+    <div class="sheet-body">
+      <span class="sheet-handle" aria-hidden="true"></span>
+      <div class="sheet-header">
+        <h2 id="sheet-invite-title" class="sheet-title" data-i18n="invite.title">Invite friends</h2>
+        <button type="button" class="icon-btn icon-btn-soft" data-close-sheet data-i18n-aria="common.close" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p class="lede" data-i18n="invite.body"></p>
+      <div class="invite-card">
+        <div id="trip-qr-code" class="qr-code" aria-hidden="true"></div>
+        <div class="invite-code-block">
+          <span class="invite-code-label" data-i18n="invite.code">Trip code</span>
+          <span id="trip-code-display" class="invite-code"></span>
+          <button type="button" id="btn-copy-code" class="btn btn-secondary btn-sm" data-i18n="invite.copyCode">Copy code</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="input-share-link" data-i18n="invite.link">Share link</label>
+        <input type="text" id="input-share-link" readonly autocomplete="off">
+      </div>
+      <div class="row-gap">
+        <button type="button" id="btn-native-share" class="btn btn-primary btn-grow" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7 8l5-5 5 5"/></svg>
+          <span data-i18n="invite.share">Share link</span>
+        </button>
+        <button type="button" id="btn-copy-link" class="btn btn-secondary btn-grow" data-i18n="invite.copyLink">Copy link</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===== Receipt viewer ===== -->
+  <dialog id="receipt-viewer" class="receipt-viewer" aria-labelledby="receipt-viewer-title">
+    <div class="receipt-viewer-bar">
+      <h2 id="receipt-viewer-title" class="receipt-viewer-title"></h2>
+      <a id="receipt-viewer-open" class="receipt-viewer-link" target="_blank" rel="noopener" data-i18n="receipt.full">Full size</a>
+      <button type="button" id="btn-receipt-viewer-close" class="icon-btn icon-btn-dark" data-i18n-aria="common.close" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <img id="receipt-viewer-img" class="receipt-viewer-img" alt="">
+  </dialog>
 </div>
 <script src="js/vendor/qrcode.js"></script>
 <script type="module" src="js/app.js"></script>

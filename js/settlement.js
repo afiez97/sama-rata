@@ -3,7 +3,7 @@
 // Splits amountCents across participantIds with a deterministic remainder
 // (sorted by id, first N get the extra cent) so shares always sum to
 // exactly amountCents — no float drift, no missing/duplicated cents.
-function splitExpenseCents(amountCents, participantIds) {
+export function splitExpenseCents(amountCents, participantIds) {
   const n = participantIds.length;
   const base = Math.floor(amountCents / n);
   const remainder = amountCents - base * n;
@@ -47,6 +47,7 @@ export function computeSettlement(members, expenses) {
         id: m.id,
         name: m.name,
         active: m.is_active,
+        hasPaid: m.has_paid,
         paidCents,
         owedCents,
         balanceCents: paidCents - owedCents,
@@ -61,12 +62,12 @@ export function computeSettlement(members, expenses) {
 export function greedySettle(balances) {
   const creditors = balances
     .filter((b) => b.balanceCents > 0)
-    .map((b) => ({ id: b.id, name: b.name, amount: b.balanceCents }))
+    .map((b) => ({ id: b.id, name: b.name, hasPaid: b.hasPaid, amount: b.balanceCents }))
     .sort((a, b) => b.amount - a.amount);
 
   const debtors = balances
     .filter((b) => b.balanceCents < 0)
-    .map((b) => ({ id: b.id, name: b.name, amount: -b.balanceCents }))
+    .map((b) => ({ id: b.id, name: b.name, hasPaid: b.hasPaid, amount: -b.balanceCents }))
     .sort((a, b) => b.amount - a.amount);
 
   const transfers = [];
@@ -78,7 +79,16 @@ export function greedySettle(balances) {
     const debtor = debtors[di];
     const amount = Math.min(creditor.amount, debtor.amount);
 
-    transfers.push({ from: debtor.name, to: creditor.name, amountCents: amount });
+    transfers.push({
+      fromId: debtor.id,
+      toId: creditor.id,
+      from: debtor.name,
+      to: creditor.name,
+      // "Paid" is tracked per member (the debtor), so every transfer a
+      // debtor makes shows as done once they are marked as paid.
+      fromHasPaid: Boolean(debtor.hasPaid),
+      amountCents: amount,
+    });
 
     creditor.amount -= amount;
     debtor.amount -= amount;
@@ -93,7 +103,15 @@ export function greedySettle(balances) {
 export function formatCents(cents, currencySymbol) {
   const sign = cents < 0 ? '-' : '';
   const abs = Math.abs(cents);
-  return `${sign}${currencySymbol} ${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+  const whole = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${sign}${currencySymbol} ${whole}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+/** This member's share of one expense in cents, or 0 if not a participant. */
+export function shareOfExpense(expense, memberId) {
+  const ids = expense.participants.map((p) => p.id);
+  if (!ids.includes(memberId)) return 0;
+  return splitExpenseCents(expense.amount_cents, ids).get(memberId) || 0;
 }
 
 export function balanceLabel(balanceCents) {

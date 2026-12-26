@@ -5,7 +5,9 @@ export const state = {
   trip: null,
   members: [],
   expenses: [],
-  activeTab: 'expenses',
+  view: 'summary', // summary | expenses | members | settings | breakdown
+  breakdownMemberId: null,
+  expenseFilter: 'all', // all | mine | involved
   loading: false,
   error: null,
 };

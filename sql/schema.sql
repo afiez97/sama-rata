@@ -6,6 +6,7 @@ CREATE TABLE trips (
   join_code  CHAR(4)      NOT NULL,
   name       VARCHAR(100) NOT NULL DEFAULT 'My Trip',
   currency   VARCHAR(8)   NOT NULL DEFAULT 'RM',
+  track_payments TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -29,6 +30,7 @@ CREATE TABLE members (
   trip_id    INT UNSIGNED NOT NULL,
   name       VARCHAR(60)  NOT NULL,
   is_active  TINYINT(1)   NOT NULL DEFAULT 1,
+  has_paid   TINYINT(1)   NOT NULL DEFAULT 0,
   created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_members_trip_active (trip_id, is_active),
@@ -39,6 +41,7 @@ CREATE TABLE expenses (
   id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
   trip_id           INT UNSIGNED NOT NULL,
   description       VARCHAR(140) NOT NULL,
+  category          VARCHAR(20)  NOT NULL DEFAULT 'other',
   amount_cents      INT UNSIGNED NOT NULL,
   paid_by_member_id INT UNSIGNED NOT NULL,
   created_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -55,4 +58,16 @@ CREATE TABLE expense_participants (
   KEY idx_expense_participants_member (member_id),
   CONSTRAINT fk_expense_participants_expense FOREIGN KEY (expense_id) REFERENCES expenses (id) ON DELETE CASCADE,
   CONSTRAINT fk_expense_participants_member FOREIGN KEY (member_id) REFERENCES members (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Optional receipt photo per expense. Stored in the DB so backups include it.
+-- Deleting an expense (or resetting the trip) removes its receipt via CASCADE.
+CREATE TABLE expense_receipts (
+  expense_id INT UNSIGNED NOT NULL,
+  mime_type  VARCHAR(32)  NOT NULL,
+  byte_size  INT UNSIGNED NOT NULL,
+  image      MEDIUMBLOB   NOT NULL,
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (expense_id),
+  CONSTRAINT fk_expense_receipts_expense FOREIGN KEY (expense_id) REFERENCES expenses (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

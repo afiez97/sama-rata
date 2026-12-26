@@ -5,7 +5,7 @@
 // Bump this string whenever index.html/css/js changes — it's the only thing
 // that makes the browser notice sw.js differs and refresh the cached shell.
 // Skip it and installed PWAs silently keep running old JS indefinitely.
-const CACHE_VERSION = 'sama-rata-shell-v3';
+const CACHE_VERSION = 'sama-rata-shell-v9';
 const APP_SHELL = [
   '.',
   'index.html',
@@ -17,6 +17,12 @@ const APP_SHELL = [
   'js/app.js',
   'js/trips-history.js',
   'js/install-prompt.js',
+  'js/receipt-image.js',
+  'js/i18n.js',
+  'js/dom.js',
+  'js/categories.js',
+  'js/identity.js',
+  'js/theme.js',
   'js/vendor/qrcode.js',
   'manifest.webmanifest',
   'icons/icon-192.png',

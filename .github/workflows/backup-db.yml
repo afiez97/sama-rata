@@ -1,0 +1,87 @@
+# Backs up the production database on the server itself.
+# Runs on every push to main, and can be run by hand from the Actions tab.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   PROD_SSH_HOST  - server hostname or IP
+#   PROD_SSH_USER  - SSH user that can read api/config.php
+#   PROD_SSH_KEY   - private key for that user (the public key goes in ~/.ssh/authorized_keys)
+#   PROD_APP_PATH  - absolute path of the app on the server, e.g. /var/www/sama-rata
+# Optional:
+#   PROD_SSH_PORT  - defaults to 22
+#
+# Backups stay on the server in <PROD_APP_PATH>/backups/. They are never
+# uploaded to GitHub, because they contain users' trip data.
+
+name: Backup production DB
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          SSH_PORT: ${{ secrets.PROD_SSH_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_prod
+          chmod 600 ~/.ssh/id_prod
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Dump database on server
+        env:
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          SSH_PORT: ${{ secrets.PROD_SSH_PORT || '22' }}
+          APP_PATH: ${{ secrets.PROD_APP_PATH }}
+        # The commands are inline, not a call to scripts/backup_db.sh, because
+        # this runs before the new code is deployed to the server.
+        run: |
+          ssh -i ~/.ssh/id_prod -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          CONFIG="$APP_PATH/api/config.php"
+          [ -f "$CONFIG" ] || { echo "Missing $CONFIG" >&2; exit 1; }
+
+          read_cfg() { php -r "require '$CONFIG'; echo \$$1;" 2>/dev/null; }
+          DB_HOST="$(read_cfg DB_HOST)"
+          DB_NAME="$(read_cfg DB_NAME)"
+          DB_USER="$(read_cfg DB_USER)"
+          export MYSQL_PWD="$(read_cfg DB_PASS)"
+
+          OUT_DIR="$APP_PATH/backups"
+          mkdir -p "$OUT_DIR"
+          chmod 700 "$OUT_DIR"
+          OUT="$OUT_DIR/${DB_NAME}_$(date +%Y%m%d_%H%M%S).sql.gz"
+
+          mysqldump -h "$DB_HOST" -u "$DB_USER" \
+            --single-transaction --routines --triggers --no-tablespaces --hex-blob \
+            "$DB_NAME" | gzip > "$OUT"
+          chmod 600 "$OUT"
+
+          gunzip -t "$OUT"
+          gunzip -c "$OUT" | tail -1 | grep -q "Dump completed" \
+            || { echo "Backup looks incomplete: $OUT" >&2; exit 1; }
+
+          # Keep the 30 most recent backups.
+          ls -1t "$OUT_DIR"/*.sql.gz | tail -n +31 | xargs -r rm -f
+
+          echo "Backup written: $OUT ($(du -h "$OUT" | cut -f1))"
+          echo "Tables: $(gunzip -c "$OUT" | grep -c '^CREATE TABLE')"
+          echo "Insert statements: $(gunzip -c "$OUT" | grep -c '^INSERT INTO')"
+          REMOTE
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_prod
